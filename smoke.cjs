@@ -16,6 +16,10 @@ const pause=ms=>new Promise(r=>setTimeout(r,ms));
  async function run(expression){const r=await call('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception.description);return r.result.value}
  await call('Page.navigate',{url:'http://127.0.0.1:18765'});
  await pause(700);
+ for(const width of [375,768,1280]){
+   await call('Emulation.setDeviceMetricsOverride',{width,height:820,deviceScaleFactor:1,mobile:false});
+   assert(await run("(()=>{const b=$('send');return b.scrollHeight<=b.clientHeight && b.scrollWidth<=b.clientWidth && b.getBoundingClientRect().right<=innerWidth})()"), 'Ask assistant clipped at '+width);
+ }
  if(process.env.LIVE_SMOKE){
    const result=await run("$('pages').value='1';$('question').value=document.querySelector('.example').textContent;ask().then(()=>[document.querySelectorAll('tbody tr').length,document.querySelectorAll('article img').length,$('chat').innerText.includes('LLM planner'),$('chat').innerText.includes('% savings'),document.querySelectorAll('tbody a[href*=spid]').length])");
    console.log(await run("document.querySelector('.summary').textContent"));

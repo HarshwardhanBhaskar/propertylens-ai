@@ -1,14 +1,49 @@
-﻿# PropertyLens AI
+# PropertyLens AI
 
 PropertyLens answers natural-language questions about 99acres listings. Ask for homes within a budget, compare two properties, or find a larger home that costs more overall but less per square foot. Each result links to the original listing so you can check the asking price and area.
 
-## Features
+## Application Walkthrough
 
-- Search a city by locality, BHK, budget, area, sale or rent, and ready-to-move status.
-- Sort results, select two listings for comparison, or choose a benchmark for a follow-up.
-- Compare total prices and unit rates, calculate averages and medians, and identify the best space-to-rate trade-offs.
-- Inspect source timestamps, coverage, comparable record counts and the execution trace.
-- Analyze authorized CSV or JSON exports locally. Historical examples are available as a separate mode.
+### 1. Search in natural language
+
+> Show me 2 BHK apartments in Pune under 1 crore with their prices, areas and original 99acres links.
+
+Choose **Live provider API**, set a page limit and select **Ask assistant**. Follow-up questions reuse the conversation's filters.
+
+![PropertyLens home screen with the Pune search and three-page limit](screenshots/home.png)
+
+### 2. Check the source and coverage
+
+OpenRouter proposes a structured search plan. Python validates it and requests 99acres results through API.SH. In this search, three pages returned **77 records**. Only **10 listings** qualified for comparison. The ranking applies to those matches, and the warning flags partial coverage.
+
+![OpenRouter planner, API.SH source, retrieval counts and partial coverage warning](screenshots/search.png)
+
+### 3. Rank and verify listings
+
+Python divides the asking price in rupees by the selected area in square feet. The cards show the leading matches by carpet-area rate for this search.
+
+![Ranked cards for Lotus Nandanvan, DMK Stella and Shankeshwar Gravity](screenshots/cards.png)
+
+Sort the table, select two rows and choose **Compare selected**. Open a property name to verify the price and area on 99acres. **Use as benchmark** sets a reference for follow-ups.
+
+![Sortable table with original listing links and the lowest unit rate highlighted](screenshots/comparison.png)
+
+### 4. Weigh extra space against the purchase price
+
+Both flats below are 2 BHK listings in Moshi, Pune. These figures come from the captured search and may change.
+
+| Property | Asking price | Carpet area | Price per sq ft |
+| --- | ---: | ---: | ---: |
+| Lotus Nandanvan | ₹60,00,000 | 735 sq ft | ₹8,163.27 |
+| DMK Stella | ₹55,00,000 | 650 sq ft | ₹8,461.54 |
+
+Lotus Nandanvan costs ₹5,00,000 more overall and offers **85 additional sq ft**. Its price per square foot is **approximately 3.53% lower** than DMK Stella's. The calculation uses unrounded rates.
+
+`100 × (1 − (60,00,000 ÷ 735) / (55,00,000 ÷ 650)) = 3.53%`
+
+Expand the size versus price trade-off to explore the Pareto frontier. A listing stays on the frontier if no other match offers at least as much space at an equal or lower unit rate with a strict improvement in either measure.
+
+![Search summary showing the lowest rate, largest area and two non-dominated options](screenshots/trade-offs.png)
 
 ## Windows quick start
 
@@ -40,20 +75,12 @@ Keep keys on the server. When enabled, OpenRouter receives the question and stru
 
 Without credentials, select **Historical source examples** and ask for two-bedroom flats in Mumbai. The three records come from published API.SH [search](https://api.sh/docs/99acres-search) and [listing](https://api.sh/docs/99acres-listing) examples. Availability is unknown. A failed live search never switches to historical data.
 
-## Try a conversation
+## Example follow-ups
 
-Start with **Find me a property in Pune which is larger and more expensive overall than another property but has a cheaper price per square foot.**
-
-Reset the conversation, then try these questions in order.
-
-1. Show me 2 BHK properties in Pune under 1 crore.
-2. Which property offers the best value per sqft?
-3. Which is the largest property under 80 lakh?
-4. Compare the first two properties.
-5. What is the average price of these properties?
-6. Show me similar properties in another locality.
-
-The last question uses the benchmark or first displayed property. Alternatives must have the same BHK and a different locality. The ranking uses the sum of relative differences in area and price.
+- Which property offers the best value per square foot?
+- Compare the first two properties.
+- What is the average asking price of these properties?
+- Show me similar properties in another locality.
 
 ## Architecture and data flow
 
@@ -65,32 +92,16 @@ The application uses Python's threaded HTTP server, vanilla HTML/CSS/JavaScript,
 4. Python normalizes INR amounts, checks 99acres listing URLs, removes duplicates and filters by area definition. Project cards appear separately.
 5. Python computes the metrics and returns a grounded explanation, source links, table data and a trace. The browser keeps conversation history in memory.
 
-## How the comparison works
+### Cross-property comparison
 
-**Unit rate = total asking price in INR ÷ area in square feet.** Carpet, built-up and super built-up measurements are kept separate. Sale prices and monthly rents are analyzed separately. Missing areas, nonpositive prices and price ranges are excluded from unit comparisons.
-
-For a candidate A and reference B, all three conditions must hold.
-
-- Area A > area B
-- Price A > price B
-- Rate A < rate B
-
-The algorithm sorts by increasing price and then increasing unit rate. It tracks the highest prior rate and returns the first qualifying pair. This takes O(n log n) time including sorting. Percentage savings use the reference listing as the denominator.
-
-```text
-Unit savings (%) = 100 × (rate B − rate A) / rate B
-```
-
-For example, a Pune search returned [Sara City](https://www.99acres.com/1-bhk-bedroom-apartment-flat-for-sale-in-sara-city-chakan-pune-386-sqft-r2-spid-Q80509463) at ₹22 lakh for 386 carpet sq ft and [Aapla Ghar Chakan](https://www.99acres.com/1-bhk-bedroom-apartment-flat-for-sale-in-aapla-ghar-chakan-chakan-pune-270-sqft-spid-P92951912) at ₹20 lakh for 270 carpet sq ft. The first offered 116 more sq ft for ₹2 lakh more. Its unit rate was ₹5,699.48 versus ₹7,407.41, a **23.06% saving**. This is a past observation. Live results can change.
-
-For maximum-space queries, the Pareto frontier retains listings for which no other match offers at least as much space at an equal or lower rate with a strict improvement in either measure.
+To find a larger home that costs more overall but less per square foot, Python scans listings in ascending price order and tracks the highest previous unit rate. It returns the first pair that meets all three conditions. Comparisons use a single area definition and separate sales from monthly rentals. Missing areas and price ranges are excluded.
 
 ## Coverage and limitations
 
 - Live mode defaults to Pune, sale and carpet area. Searches follow `next_page` and `total_pages` for up to three pages. Rankings cover only the retrieved comparable records. A later page failure leaves an explicit partial-results warning.
 - Matching searches can reuse in-memory results for three minutes. API.SH may also cache responses. Listings can expire and asking prices can change.
 - Import a UTF-8 CSV, JSON listing, array or API.SH results envelope. Use the bundled JSON for field names. Supply an original 99acres URL, exact INR price and at least one labeled area in square feet. Imports are limited to 10,000 rows and a 5 MB request. Source links are checked structurally. Availability is not independently verified.
-- Free-model latency and availability vary. The rule parser handles common phrasing and can miss unusual requests. The server is intended for local use.
+- Live retrieval depends on API.SH access, quota and availability. Free-model latency and availability vary. The rule parser handles common phrasing and can miss unusual requests. The server is intended for local use.
 
 ## Tests
 
