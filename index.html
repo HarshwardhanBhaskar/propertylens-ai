@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PropertyLens | Listing intelligence</title>
+<style>
+:root{font-family:Inter,system-ui,sans-serif;color:#182e2b;background:#f3f5f2;line-height:1.5}*{box-sizing:border-box}body{margin:0}header{background:#163c34;color:white;padding:24px max(20px,4vw);display:flex;align-items:center;justify-content:space-between;gap:16px}header h1{font-size:25px;margin:0}header p{margin:5px 0 0;color:#c5ded5;font-size:13px}.shell{max-width:1250px;margin:26px auto;padding:0 20px;display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px}.panel,.message{background:white;border:1px solid #dce5df;border-radius:13px;padding:19px}.panel{align-self:start}h2{font-size:17px;margin:0 0 16px}label{display:block;font-size:13px;font-weight:650;margin:12px 0 5px}select,input,textarea,button{font:inherit}select,input,textarea{width:100%;border:1px solid #c9d6d0;border-radius:7px;padding:10px;background:#fff;color:#182e2b}input[type=file]{padding:6px;font-size:12px}button{border:0;border-radius:8px;padding:10px 14px;color:white;background:#296b51;font-weight:650;cursor:pointer}button:disabled{opacity:.45;cursor:wait}.example{background:#e8f0ea;color:#204738;border:1px solid #d6e3d9;text-align:left;display:block;margin:8px 0;width:100%;font-size:12px}.muted{color:#60716b;font-size:12px}.warning{color:#80510b;background:#fff5dd;border:1px solid #ead4a4;border-radius:9px;font-size:13px;padding:10px;margin:8px 0}.composer{display:flex;gap:12px;align-items:flex-end}.composer textarea{min-height:80px;resize:vertical}.composer button{height:46px}.chat{display:grid;gap:14px;margin-top:16px}.user{background:#dfece4;margin-left:12%;white-space:pre-wrap;overflow-wrap:anywhere}.summary{font-size:16px;font-weight:600;margin:4px 0 12px}.stats{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.stats span{background:#edf2ef;border-radius:6px;font-size:12px;padding:7px 9px}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:590px;font-size:13px}th{text-align:left;background:#edf3ef;font-size:11px;text-transform:uppercase;letter-spacing:.03em}td,th{padding:11px 9px;border-bottom:1px solid #e3ebe6;vertical-align:top}td.low{background:#f1f8f2}a{color:#216648;text-underline-offset:3px}.rate{font-weight:750;color:#1d563e}.trace{font-size:12px;color:#52675e;margin-top:14px}details{margin-top:10px}summary{cursor:pointer;font-weight:600;font-size:13px}pre{white-space:pre-wrap;word-break:break-all;font-size:11px;background:#f5f8f5;padding:10px;border-radius:6px}.err{color:#a4392b}footer{font-size:12px;color:#61716b;padding:20px;text-align:center}@media(max-width:760px){.shell{grid-template-columns:1fr}.panel{order:1}header{align-items:flex-start;flex-direction:column}.composer{flex-direction:column;align-items:stretch}.composer button{width:100%}}
+main,.chat,.message{min-width:0}.chat{grid-template-columns:minmax(0,1fr)}.message{overflow-wrap:anywhere}.summary{white-space:pre-line}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px;margin:20px 0}article{border:1px solid #d4e2de;border-radius:12px;padding:15px;font-size:13px;display:grid;gap:6px}article .rate{font-size:19px}.sort,.pick{background:none;color:#215a49;padding:3px 0}.pick{display:block;font-size:12px}.low{background:#d6f6df!important}.panel,.message{box-shadow:0 4px 16px #183b2e05}.message{scroll-margin:16px}.panel{min-width:0}@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}.panel{order:0}aside .example{display:inline-block;width:auto;margin:2px}}
+</style></head><body>
+<header><div><h1>PropertyLens</h1><p>Natural-language property search · Comparable price per square foot</p></div><strong style="font-size:12px">99acres listing analysis</strong></header>
+<div class="shell"><aside class="panel">
+<h2>Data &amp; AI settings</h2>
+<label for="mode">Data source</label><select id="mode"><option value="live" selected>Live provider API</option><option value="import">Import JSON or CSV</option><option value="snapshot">Historical source examples</option></select>
+<p class="muted">Server keys ? APISH_KEY for provider searches and OPENROUTER_API_KEY for AI planning.</p>
+<label for="pages">Maximum search pages</label><select id="pages"><option>1</option><option>2</option><option selected>3</option></select>
+<label for="import">Import JSON or CSV</label><input id="import" type="file" accept=".json,.csv,application/json,text/csv"><p class="muted" id="importstatus">Use authorized exports with original listing URLs.</p>
+<h2 style="margin-top:23px">Try a question</h2>
+<button class="example">Find me a property in Pune which is larger and more expensive overall than another property but has a cheaper price per square foot.</button><button class="example">Top 5 properties by unit price in Pune</button><button class="example">Cheapest 2 BHK under 1 crore</button><button class="example">Largest property under 2 crore</button><button class="example">Average property rate by locality</button><p class="muted"><a href="https://api.sh/docs/99acres-search" target="_blank" rel="noreferrer">Data API documentation</a> · <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noreferrer">AI API keys</a></p>
+</aside><main>
+<section class="panel"><h2>Ask about properties</h2><p class="muted" id="benchmark"></p><div class="composer"><textarea id="question" maxlength="800" placeholder="Which property gives me the largest area for the lowest price per square foot?"></textarea><button id="send">Ask assistant</button></div><p class="muted">Compare like-for-like area types and asking prices. Live searches use up to three pages. Follow-ups reuse the same search for three minutes.</p><button class="example" id="reset" style="width:auto">Reset conversation</button></section>
+<div class="chat" id="chat"><div class="message"><h2>Start a property analysis</h2><p>Ask in natural language. The assistant turns your question into a search plan, fetches records, calculates rates and shows original 99acres links.</p><div class="warning">Live mode queries API.SH and may consume credits. Only comparable individual listings are ranked.</div></div></div>
+</main></div><footer>Listing prices may change. This prototype does not establish market-wide coverage or independently confirm availability.</footer>
+<script>
+const $=id=>document.getElementById(id);let previous=null,imported=null;
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
+function append(parent,tag,txt,cls){const e=el(tag,txt,cls);parent.append(e);return e}
+const inr=n=>'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:2});
+function link(parent,url,text){try{const u=new URL(url);if(u.protocol!=='https:')return;const a=el('a',text);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';parent.append(a)}catch{}}
+function render(r){const m=el('div',undefined,'message');append(m,'p',r.answer,'summary');const meta=r.meta;
+const stats=append(m,'div',undefined,'stats');[r.planner,meta.mode,meta.reused?'Recent search reused':'',meta.projects?meta.projects+' project cards excluded':'',meta.cached_pages?.includes(true)?"Provider cache used":"",meta.retrieved_at,r.plan.city,r.plan.area_basis,'Retrieved: '+r.retrieved,'Analyzed: '+r.matches,'Invalid or duplicate: '+r.excluded,meta.total!=null?'Provider total: '+meta.total:'Coverage unknown',meta.pages!=null?'Pages fetched: '+meta.pages:''].filter(Boolean).forEach(x=>append(stats,'span',x));
+if(meta.warning)append(m,'p',meta.warning,'warning');if(r.planner_warning)append(m,'p',r.planner_warning,'warning');if(meta.mode.startsWith('Provider')&&!meta.complete)append(m,'p','Partial search coverage: ranking is only among retrieved matching records.','warning');
+if(meta.projects){
+ const projects=append(m,'details');
+ append(projects,'summary','Project cards ? excluded from unit comparisons');
+ meta.project_cards.forEach(x=>link(append(projects,'p'),x.url,x.title+' \u2197'))
+}
+if(r.results.length){
+ const cards=append(m,'div',undefined,'cards');
+ r.results.slice(0,3).forEach(x=>{
+   const card=append(cards,'article');
+   if(x.image){const pic=append(card,'img');pic.referrerPolicy='no-referrer';pic.alt='';pic.style='width:100%;height:110px;object-fit:cover;border-radius:8px';pic.onerror=()=>pic.remove();pic.src=x.image}
+   append(card,'strong',x.title);
+   append(card,'div',inr(x.rate)+'/sq ft','rate');
+   append(card,'div',inr(x.price)+' · '+x.area+' sq ft','muted');
+   append(card,'div',[x.type,x.furnishing,x.availability].filter(Boolean).join(' · '),'muted');
+   link(card,x.url,'View on 99acres ↗')
+ });
+ const chosen=new Set();
+ const compare=append(m,'button','Compare selected (0/2)');
+ compare.disabled=true;
+ compare.onclick=()=>{
+   if($('send').disabled)return;
+   previous=r.plan;
+   $('question').value='Compare selected properties';
+   ask([...chosen])
+ };
+ const w=append(m,'div',undefined,'tablewrap'),t=append(w,'table'),h=append(append(t,'thead'),'tr'),b=append(t,'tbody');
+ let sort='',dir=1;
+ function draw(rows){
+   b.replaceChildren();
+   rows.forEach(x=>{
+     const tr=append(b,'tr'),td=append(tr,'td');
+     const check=append(td,'input');
+     check.type='checkbox';check.style.width='auto';check.checked=chosen.has(x.id);
+     check.setAttribute('aria-label','Select '+x.title);
+     check.onchange=()=>{
+       if(check.checked&&chosen.size===2){check.checked=false;return}
+       if(check.checked)chosen.add(x.id);else chosen.delete(x.id);
+       compare.textContent='Compare selected ('+chosen.size+'/2)';compare.disabled=chosen.size!==2
+     };
+     link(td,x.url,x.title+' ↗');
+     append(td,'div',[x.locality,x.city,x.bedrooms?x.bedrooms+' BHK':'',x.type,x.furnishing,x.availability].filter(Boolean).join(' · '),'muted');
+     append(td,'div','Retrieved '+(x.retrieved_at||'time unknown'),'muted');
+     if(x.evidence)link(td,x.evidence,'Published evidence');
+     const select=append(td,'button','Use as benchmark','pick');
+     select.onclick=()=>{
+       if($('send').disabled)return;
+       previous={...r.plan,reference:x.id};
+       $('benchmark').textContent='Benchmark · '+x.title;
+       $('question').value='Find larger properties with lower price per square foot';
+       $('question').focus()
+     };
+     append(tr,'td',inr(x.price));
+     append(tr,'td',x.area.toLocaleString('en-IN')+' sq ft · '+x.area_basis.replaceAll('_',' '));
+     const cell=append(tr,'td',inr(x.rate),'rate');
+     if(x.rate===r.tradeoffs.lowest_rate.rate){cell.classList.add('low');append(cell,'div','Lowest rate','muted')}
+   })
+ }
+ Object.entries({title:'Property / source',price:'Price',area:'Area',rate:'₹/sq ft'}).forEach(([key,name])=>{
+   const btn=append(append(h,'th'),'button',name+' ↕','sort');
+   btn.onclick=()=>{
+     dir=sort===key?-dir:1; sort=key;
+     const sorted=[...r.results].sort((a,b)=>dir*(key==='title'?a.title.localeCompare(b.title):a[key]-b[key]));draw(sorted);r.plan.shown=sorted.map(x=>x.id)
+   }
+ });
+ draw(r.results)
+}
+
+if(r.tradeoffs&&r.tradeoffs.lowest_rate){const x=r.tradeoffs;const box=append(m,'div',undefined,'stats');append(box,'span','Lowest unit rate: '+x.lowest_rate.title+' — '+inr(x.lowest_rate.rate)+'/sq ft');append(box,'span','Largest area: '+x.largest_area.title+' — '+x.largest_area.area+' sq ft');append(box,'span','Non-dominated size/rate options: '+x.pareto_count);const f=append(m,'details');append(f,'summary','Size vs. price-per-square-foot trade-off');x.frontier.forEach(a=>{const p=append(f,'p',a.title+' · '+a.area+' sq ft · '+inr(a.rate)+'/sq ft ');link(p,a.url,'View listing')})}const d=append(m,'details');append(d,'summary','Execution trace & structured plan');r.trace.forEach(x=>append(d,'div','• '+x,'trace'));append(d,'pre',JSON.stringify({plan:r.plan,source:r.meta},null,2));$('chat').append(m);m.scrollIntoView({behavior:'smooth',block:'start'});}
+async function ask(selected=[]){const q=$('question').value.trim();if(!q||$("send").disabled)return;function busy(state){for(const id of ['send','reset','mode','import','pages'])$(id).disabled=state}
+busy(true);const user=el('div',q,'message user');$('chat').append(user);$('question').value='';const wait=el('div','Retrieving and analyzing data…','message');$('chat').append(wait);
+try{const res=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,selected:Array.isArray(selected)?selected:[],previous,mode:$('mode').value,pages:$('pages').value,imported:$('mode').value==='import'?imported:null})});const r=await res.json();if(!res.ok)throw Error(r.error||'Request failed');previous=r.plan;if(!previous.reference)$('benchmark').textContent='';wait.remove();render(r);}catch(e){wait.className='message err';wait.textContent=e.message;}finally{busy(false);}}
+$('send').onclick=ask;$('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}});document.querySelectorAll('button.example:not(#reset)').forEach(b=>b.onclick=()=>{$('question').value=b.textContent;ask()});function reset(){previous=null;$('benchmark').textContent='';$('question').value='';$('chat').replaceChildren(el('div',$('mode').selectedOptions[0].textContent+' - Ask a new question.','message'))}
+$('reset').onclick=reset;
+$('mode').onchange=reset;
+$('import').onchange=async()=>{
+ imported=null;
+ const file=$('import').files[0];if(!file)return;
+ $('mode').value='import';reset();
+ try{
+  if(file.size>4900000)throw Error('File exceeds upload limit');
+  const data=(await file.text()).replace(/^\uFEFF/,'');
+  imported=file.name.toLowerCase().endsWith('.csv')?data:JSON.parse(data);
+  $('importstatus').textContent=file.name+' loaded. Ask a question.'
+ }catch(e){$('importstatus').textContent='Import failed ? '+e.message}
+};
+</script></body></html>
